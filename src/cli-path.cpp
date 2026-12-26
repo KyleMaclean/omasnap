@@ -35,12 +35,22 @@ QString openedImageSaveDirectory(const QString &imagePath) {
     return {};
   // Programs keep images in state and cache folders that they sweep
   // (Omarchy's clipboard history among them): an edit saved there is lost.
+  // Check both spellings. An XDG root or a folder inside it may be a
+  // symlink, and callers can open the image through either path.
   const QString path = folder.absoluteFilePath();
+  const QString resolved = folder.canonicalFilePath();
+  if (resolved.isEmpty())
+    return {};
+  const auto inside = [](const QString &dir, const QString &root) {
+    return !root.isEmpty() &&
+           (root == QStringLiteral("/") || dir == root ||
+            dir.startsWith(root + QLatin1Char('/')));
+  };
   for (const auto location : {QStandardPaths::GenericStateLocation,
                               QStandardPaths::GenericCacheLocation}) {
     const QString root = QStandardPaths::writableLocation(location);
-    if (!root.isEmpty() &&
-        (path == root || path.startsWith(root + QLatin1Char('/'))))
+    if (inside(path, root) ||
+        inside(resolved, QFileInfo(root).canonicalFilePath()))
       return {};
   }
   return path;

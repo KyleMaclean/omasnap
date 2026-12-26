@@ -505,6 +505,20 @@ bool runOpenedFileSaveSmoke(QString &error) {
                   .arg(openedImageSaveDirectory(historyImage));
       return false;
     }
+    const QString stateLink = directory.filePath(QStringLiteral("state-link"));
+    const QString alias = directory.filePath(QStringLiteral("alias"));
+    if (!QFile::link(state, stateLink) || !QFile::link(history, alias)) {
+      error = QStringLiteral("Could not create state folder symlinks");
+      return false;
+    }
+    qputenv("XDG_STATE_HOME", stateLink.toUtf8());
+    const QString aliasImage = QDir(alias).filePath(QStringLiteral("photo.png"));
+    if (!openedImageSaveDirectory(historyImage).isEmpty() ||
+        !openedImageSaveDirectory(aliasImage).isEmpty() ||
+        openedImageSaveDirectory(originalPath) != opened) {
+      error = QStringLiteral("Symlinked state folder changed save fallback");
+      return false;
+    }
   }
   // A folder that can't be written falls back to the screenshots folder.
   // Root ignores the permission bits this relies on.
